@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LINE 受信トレイ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f3;color:#19372d;font:16px system-ui,sans-serif}header{background:#153c30;color:white;padding:20px max(5vw,20px);font-weight:700}main{max-width:920px;margin:7vh auto;padding:0 20px}h1{font-size:clamp(28px,5vw,44px);margin:0 0 20px}input{width:100%;padding:13px;border:1px solid #abc0b4;border-radius:8px;font:inherit}article{background:white;padding:20px;border-bottom:1px solid #dce5df}article:first-child{border-radius:12px 12px 0 0}small,time{color:#48695a;font-size:13px}time{float:right}p{white-space:pre-wrap;overflow-wrap:anywhere}small{overflow-wrap:anywhere}@media(max-width:600px){time{display:block;float:none}}
+</style><header>LINE メッセージ管理</header><main><h1>受信トレイ</h1><input id="query" aria-label="メッセージ検索" placeholder="ユーザーID・メッセージで検索"><p id="status" role="status"></p><section id="list"></section></main><script>
+let messages=[];
+const statusLabel=document.querySelector('#status');
+function render(){
+ const term=query.value.trim().toLowerCase();
+ const rows=messages.filter(([user,,body])=>(user+' '+body).toLowerCase().includes(term));
+ statusLabel.textContent=rows.length+' 件　·　最新500件を表示';
+ list.replaceChildren();
+ if(!rows.length)list.textContent=term?'一致するメッセージはありません。':'まだメッセージはありません。';
+ for(const [user,stamp,body] of rows){
+ const item=document.createElement('article');
+ for(const [tag,value] of [['time',new Date(stamp).toLocaleString('ja-JP')],['small',user],['p',body]]){
+ const el=document.createElement(tag);el.textContent=value;item.append(el)}
+ list.append(item)}
+}
+async function refresh(){try{const r=await fetch('/messages');if(!r.ok)throw Error();messages=await r.json();render()}catch{statusLabel.textContent='更新できませんでした。再接続中…'}finally{setTimeout(refresh,3000)}}
+query.oninput=render;refresh();
+</script></html>

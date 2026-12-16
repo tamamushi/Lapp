@@ -12,10 +12,10 @@ ROOT = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
 parser.add_argument("--demo", action="store_true")
 args = parser.parse_args()
-secret = b"local-demo" if args.demo else os.environ["LINE_CHANNEL_SECRET"].encode()
+secret = b"local-demo" if args.demo else os.getenv("LINE_CHANNEL_SECRET", "").encode()
 password = "" if args.demo else os.environ["ADMIN_PASSWORD"]
-if not args.demo and (not secret or not password):
-    parser.error("Set LINE_CHANNEL_SECRET and ADMIN_PASSWORD")
+if not args.demo and not password:
+    parser.error("Set ADMIN_PASSWORD")
 db = ROOT / ("demo.sqlite" if args.demo else "messages.sqlite")
 
 
@@ -68,6 +68,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/webhook":
             return self.reply(404)
+        if not secret:
+            return self.reply(503, b"Channel not configured")
         try:
             size = int(self.headers.get("Content-Length", "-1"))
             if not 0 <= size <= 2_000_000:

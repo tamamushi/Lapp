@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: line-message-inbox
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: LINE_CHANNEL_SECRET
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: line-inbox-db
+          property: connectionString
+databases:
+  - name: line-inbox-db
+    plan: free
